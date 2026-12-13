@@ -1,6 +1,6 @@
 // Ritam service worker – app radi offline
 // Cache ime mijenjaj samo kad mijenjaš ikone ili manifest
-const V = 'ritam-1.1.0';
+const V = 'ritam-2.0.0';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
