@@ -398,7 +398,7 @@ const C={f:'all',big:50,long:30,old:6,oldMode:'m',until:0,sort:'size',sel:new Se
 const S={view:'songs',q:'',sort:'added',artist:null,playlist:null};
 const P={queue:[],orig:null,i:-1,shuffle:false,repeat:'off',sleepEnd:0,sleepAtEnd:false,timer:0};
 const curId=()=>P.queue[P.i];
-const APP_VERSION='2.2.0';
+const APP_VERSION='2.3.0';
 const U={latest:null,notes:'',checking:false,auto:true,checked:0};
 const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
 const SORTS={added:'Najnovije',old:'Najstarije',title:'Naziv',artist:'Izvođač',plays:'Najslušanije',last:'Nedavno puštene'};
@@ -422,7 +422,17 @@ function coverData(t){return new Promise(async res=>{if(!t.cover)return res('');
 /* ---------- Čitanje MP3 tagova (ID3v2) ---------- */
 const ss=(b,i)=>(b[i]&127)<<21|(b[i+1]&127)<<14|(b[i+2]&127)<<7|(b[i+3]&127);
 function unsync(b){const o=[];for(let i=0;i<b.length;i++){o.push(b[i]);if(b[i]===255&&b[i+1]===0)i++}return new Uint8Array(o)}
-function dec(enc,d){try{return new TextDecoder(['latin1','utf-16','utf-16be','utf-8'][enc]||'utf-8').decode(d)}catch{return''}}
+function dec(enc,d){try{
+  if(enc===1||enc===2){let le=enc===1;
+    if(d[0]===0xFF&&d[1]===0xFE){le=true;d=d.subarray(2)}else if(d[0]===0xFE&&d[1]===0xFF){le=false;d=d.subarray(2)}
+    return unswap(new TextDecoder(le?'utf-16le':'utf-16be').decode(d).replace(/[﻿￾]/g,''))}
+  return new TextDecoder(enc===0?'latin1':'utf-8').decode(d)}catch{return''}}
+/* Popravak naziva pročitanih s obrnutim redoslijedom bajtova (izgledaju kao kineski znakovi) */
+function unswap(s){if(!s)return s;let n=0,z=0;
+  for(let i=0;i<s.length;i++){const k=s.charCodeAt(i);if(k===0xFFFE||k===0xFEFF)continue;n++;if(k>0xFF&&(k&0xFF)===0)z++}
+  if(!(s.charCodeAt(0)===0xFFFE||(n>1&&z/n>=0.6)))return s;
+  let o='';for(let i=0;i<s.length;i++){const k=s.charCodeAt(i);if(k===0xFFFE||k===0xFEFF)continue;o+=String.fromCharCode(((k&0xFF)<<8)|(k>>8))}
+  return o.replace(/\0/g,'').trim()}
 const txt=d=>dec(d[0],d.subarray(1)).split('\0').map(s=>s.trim()).find(Boolean)||'';
 function pic(d,ver){const enc=d[0];let i=1,mime;
   if(ver===2){mime='image/'+String.fromCharCode(d[1],d[2],d[3]).toLowerCase().replace('jpg','jpeg');i=4}
@@ -1000,8 +1010,11 @@ async function init(){
   document.querySelectorAll('i[data-ic]').forEach(e=>{e.outerHTML=ic(e.dataset.ic)});
   try{db=await openDB()}catch{db=null}
   try{tracks=await dbAll('tracks');playlists=await dbAll('playlists');dirHandle=(await kvGet('dir'))||null;S.sort=(await kvGet('sort'))||'added'}catch{tracks=[];playlists=[]}
+  let fixed=0;
+  for(const t of tracks){const a=unswap(t.title),b=unswap(t.artist),c=unswap(t.album||'');if(a!==t.title||b!==t.artist||c!==(t.album||'')){t.title=a||t.title;t.artist=b||t.artist;t.album=c;fixed++;dbPut('tracks',t).catch(()=>{})}}
   byId=new Map(tracks.map(t=>[t.id,t]));
   render();
+  if(fixed)setTimeout(()=>toast('Popravljeni nazivi: '+pj(fixed)),800);
   const st=await kvGet('state');
   if(st&&Array.isArray(st.q)){P.shuffle=!!st.sh;P.repeat=st.rp||'off';P.orig=Array.isArray(st.orig)?st.orig.filter(id=>byId.has(id)):null;P.queue=st.q.filter(id=>byId.has(id));
     if(P.queue.length){let ci=P.queue.indexOf(st.id);if(ci<0)ci=0;load(ci,false,st.pos||0)}}
