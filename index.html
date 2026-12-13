@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ritam</title>
+<script>try{const t=localStorage.getItem('ritam-theme');if(t=='light'||t=='dark')document.documentElement.dataset.theme=t}catch{}</script>
+<meta name="claude:search" content="Ritam je offline muzički plejer bez reklama za MP3 pjesme sačuvane na telefonu. Pjesme se uvoze iz foldera (npr. Snaptube), a zatim se slušaju, slažu u plejliste, označavaju kao omiljene i kontrolišu sa zaključanog ekrana. Izgleda kao moderna mobilna aplikacija za muziku, slično Spotifyju ili Musicoletu, u svijetlom i tamnom izgledu.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f12" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f12);--sf:light-dark(#f2f2f5,#1a1b21);--sf2:light-dark(#e3e3ea,#2a2b33);--ink:light-dark(#111216,#f3f3f6);--mu:light-dark(#62666f,#9da0aa);--ln:light-dark(#ececf0,#22232a);--ac:#ff3b5c;--ac2:light-dark(#d81f45,#ff6b84);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+[hidden]{display:none!important}
+.i{width:24px;height:24px;fill:currentColor;flex:none}
+.wrap{max-width:720px;margin:0 auto}
+.mu{color:var(--mu)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(var(--st) + 12px) 16px 8px}
+.bar{display:flex;align-items:center;gap:6px}
+.bar h1{font-size:32px;line-height:1.05;font-weight:800;margin:0;flex:1;letter-spacing:-.02em}
+.bar h1 span{color:var(--ac)}
+.add{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 16px 0 12px;border-radius:22px;background:var(--ac);color:#fff;font-weight:700;white-space:nowrap}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}
+.ib:active{background:var(--sf)}
+.search{display:flex;align-items:center;gap:8px;margin-top:12px;height:46px;padding:0 14px;border-radius:14px;background:var(--sf);color:var(--mu)}
+.search input{flex:1;border:0;background:none;outline:0;font-size:16px;color:var(--ink);height:100%}
+.search input::-webkit-search-cancel-button{filter:grayscale(1)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <h1>Ritam<span>.</span></h1>
+      <button class="add" data-a="add"><i data-ic="plus"></i>Dodaj muziku</button>
+      <button class="ib" data-a="settings" aria-label="Postavke"><i data-ic="tune"></i></button>
+    </div>
+    <label class="search" id="searchBox" hidden><i data-ic="search"></i><input id="q" type="search" placeholder="Pretraži pjesme i izvođače" autocomplete="off" aria-label="Pretraga"></label>
+  </div>
+</header>
+
+<style>
+main{padding:0 16px calc(var(--sb) + 90px)}
+body.has-mini main{padding-bottom:calc(var(--sb) + 160px)}
+.list{list-style:none;margin:0;padding:0}
+.tr,.ar,.pl{display:flex;align-items:center;gap:12px;padding:6px 0;min-height:64px;cursor:pointer;width:100%}
+.cv{position:relative;width:48px;height:48px;border-radius:10px;flex:none;display:grid;place-items:center;background:hsl(var(--h,350) 52% 44%) center/cover no-repeat;color:#fff;font-weight:800;font-size:19px;overflow:hidden}
+.cv.round{border-radius:50%}
+.cv.img{color:transparent}
+.cv .i{color:#fff}
+.tx{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.tx b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx small{color:var(--mu);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.tx small .i{width:14px;height:14px;color:var(--ac2)}
+.tr.on .tx b{color:var(--ac2)}
+.tr .ib{color:var(--mu)}
+.chev{color:var(--mu)}
+.eq{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:3px;padding:13px 12px;background:rgb(0 0 0/.5)}
+.eq i{width:4px;height:30%;background:#fff;border-radius:2px;animation:eq .8s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.55s}
+body:not(.playing) .eq i{animation-play-state:paused}
+@keyframes eq{to{height:100%}}
+.lh{display:flex;align-items:center;gap:8px;padding:14px 0 6px}
+.lh h2,.dh h2{margin:0;font-size:22px;line-height:1.15;font-weight:800}
+.lh .tx small,.dh .tx small{font-size:14px}
+.chip{height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:20px;background:var(--sf);font-weight:700;font-size:14px;white-space:nowrap;flex:none}
+.chip .i{width:20px;height:20px}
+.pbtn{width:48px;height:48px;border-radius:24px;background:var(--ac);color:#fff;display:inline-grid;place-items:center;flex:none}
+.pbtn.wide{display:inline-flex;align-items:center;gap:6px;width:auto;padding:0 20px 0 14px;font-weight:700}
+.dh{display:flex;align-items:center;gap:4px;padding:10px 0 2px;margin-left:-10px}
+.dh h2{font-size:28px;line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;padding:8px 0 10px;flex-wrap:wrap}
+.note{padding:28px 8px;text-align:center;color:var(--mu)}
+.band{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--sf);font-size:14px;font-weight:600}
+.band.hot{background:var(--ac);color:#fff}
+.band span{flex:1}
+.band .btn{height:38px;padding:0 14px;background:#fff;color:#111;border-radius:19px;font-weight:700;font-size:14px}
+</style>
+<main class="wrap" id="view" aria-live="polite"></main>
+
+<style>
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:18px 8px 24px;gap:12px}
+.rec{width:min(64vw,250px);height:auto;margin-bottom:6px}
+.rec .spin{transform-origin:120px 120px;animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty h2{font-size:32px;line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em;max-width:14ch}
+.empty p{margin:0;max-width:40ch}
+.add.lg{height:54px;padding:0 24px 0 18px;border-radius:27px;font-size:17px;margin-top:6px}
+.sm{font-size:14px}
+</style>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--ln);padding-bottom:var(--sb)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabs button{height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;font-weight:700;color:var(--mu)}
+.tabs button[aria-current=true]{color:var(--ac2)}
+</style>
+<nav class="tabs" aria-label="Glavni meni">
+  <div class="wrap">
+    <button data-tab="songs" aria-current="true"><i data-ic="note"></i>Pjesme</button>
+    <button data-tab="artists"><i data-ic="person"></i>Izvođači</button>
+    <button data-tab="playlists"><i data-ic="playlist"></i>Plejliste</button>
+    <button data-tab="favs"><i data-ic="heartO"></i>Omiljene</button>
+  </div>
+</nav>
+
+<style>
+.mini{position:fixed;left:8px;right:8px;bottom:calc(var(--sb) + 68px);z-index:6;max-width:704px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:8px 4px 8px 8px;border-radius:16px;background:hsl(var(--h,350) 28% 17%);color:#fff;box-shadow:0 10px 30px rgb(0 0 0/.28);overflow:hidden;cursor:pointer}
+.mini .cv{width:44px;height:44px;border-radius:9px;font-size:17px}
+.mini .tx small{color:rgb(255 255 255/.7)}
+.mini .ib:active{background:rgb(255 255 255/.12)}
+.mini .pr{position:absolute;left:0;bottom:0;height:3px;background:var(--ac);width:0}
+</style>
+<div id="mini" class="mini" hidden aria-label="Otvori plejer">
+  <span class="cv" id="mCv"></span>
+  <span class="tx"><b id="mT"></b><small id="mA"></small></span>
+  <button class="ib" id="mPlay" data-a="toggle" aria-label="Pusti ili pauziraj"><i data-ic="play"></i></button>
+  <button class="ib" data-a="next" aria-label="Sljedeća pjesma"><i data-ic="next"></i></button>
+  <span class="pr" id="mPr"></span>
+</div>
+
+<style>
+.np{position:fixed;inset:0;z-index:20;background:hsl(var(--h,350) 30% 12%);color:#fff;display:flex;flex-direction:column;gap:14px;padding:calc(var(--st) + 6px) 20px calc(var(--sb) + 18px);transform:translateY(100%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s;overflow-y:auto}
+.np.open{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.np>*{width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+.nph{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:700;color:rgb(255 255 255/.7)}
+.np .ib{color:#fff}
+.np .ib:active{background:rgb(255 255 255/.12)}
+.np .ib.act{color:var(--ac)}
+.np .art{width:min(100%,46vh);height:auto;aspect-ratio:1;border-radius:18px;font-size:min(30vw,120px);box-shadow:0 24px 60px rgb(0 0 0/.45);margin-top:4px}
+.npt{display:flex;align-items:center;gap:8px;margin-top:6px}
+.npt h2{margin:0;font-size:24px;line-height:1.15;font-weight:800;overflow-wrap:anywhere}
+.npt p{margin:2px 0 0;color:rgb(255 255 255/.7);overflow-wrap:anywhere}
+.seek{width:100%;margin:0;accent-color:var(--ac);height:28px;cursor:pointer}
+.tm{display:flex;justify-content:space-between;font-size:13px;color:rgb(255 255 255/.65);margin-top:-10px;font-variant-numeric:tabular-nums}
+.ctr{display:flex;align-items:center;justify-content:space-between}
+.ctr .lg .i{width:36px;height:36px}
+.ctr .ib.lg{width:56px;height:56px}
+.big{width:76px;height:76px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center}
+.big .i{width:38px;height:38px}
+.nb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto}
+.nbb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:rgb(255 255 255/.08);font-size:13px;font-weight:700;min-height:60px;justify-content:center}
+.nbb.act{color:var(--ac)}
+</style>
+<div id="np" class="np" inert role="dialog" aria-label="Plejer">
+  <div class="nph">
+    <button class="ib" data-a="closeNp" aria-label="Zatvori plejer"><i data-ic="down"></i></button>
+    <span>Sada svira</span>
+    <button class="ib" data-a="npMore" aria-label="Opcije pjesme"><i data-ic="more"></i></button>
+  </div>
+  <span class="cv art" id="npArt"></span>
+  <div class="npt">
+    <div class="tx" style="overflow:visible"><h2 id="npT"></h2><p id="npA"></p></div>
+    <button class="ib" id="npFav" data-a="fav" aria-label="Omiljena"><i data-ic="heartO"></i></button>
+  </div>
+  <input type="range" class="seek" id="seek" min="0" max="1000" value="0" aria-label="Pozicija u pjesmi">
+  <div class="tm"><span id="tCur">0:00</span><span id="tDur">0:00</span></div>
+  <div class="ctr">
+    <button class="ib" id="bSh" data-a="shuffle" aria-label="Nasumično"><i data-ic="shuffle"></i></button>
+    <button class="ib lg" data-a="prev" aria-label="Prethodna"><i data-ic="prev"></i></button>
+    <button class="big" id="bPlay" data-a="toggle" aria-label="Pusti ili pauziraj"><i data-ic="play"></i></button>
+    <button class="ib lg" data-a="next" aria-label="Sljedeća"><i data-ic="next"></i></button>
+    <button class="ib" id="bRp" data-a="repeat" aria-label="Ponavljanje"><i data-ic="repeat"></i></button>
+  </div>
+  <div class="nb">
+    <button class="nbb" id="bSl" data-a="sleep"><i data-ic="moon"></i><span id="slp">Tajmer</span></button>
+    <button class="nbb" data-a="toPlCur"><i data-ic="plAdd"></i>Plejlista</button>
+    <button class="nbb" data-a="queue"><i data-ic="queue"></i>Red</button>
+  </div>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:30}
+.sbg{position:absolute;inset:0;background:rgb(0 0 0/.45);opacity:0;transition:opacity .2s}
+.sh{position:absolute;left:0;right:0;bottom:0;max-width:720px;margin:0 auto;background:var(--bg);color:var(--ink);border-radius:22px 22px 0 0;padding:6px 8px calc(var(--sb) + 14px);max-height:88vh;overflow-y:auto;transform:translateY(100%);transition:transform .22s ease-out}
+#sheet.open .sbg{opacity:1}#sheet.open .sh{transform:none}
+.grip{display:block;width:40px;height:4px;border-radius:2px;background:var(--sf2);margin:6px auto 10px}
+.shh{display:flex;align-items:center;gap:12px;padding:2px 12px 12px;border-bottom:1px solid var(--ln);margin-bottom:6px}
+.shh .tx b{font-size:17px}
+.mi{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:6px 12px;border-radius:12px;font-weight:700}
+.mi:active{background:var(--sf)}
+.mi span{flex:1}
+.mi small{display:block;color:var(--mu);font-weight:500;font-size:13px}
+.mi.dg{color:var(--ac2)}
+.mi.sel{color:var(--ac2)}
+.info{margin:10px 12px 6px;padding:14px 16px;border-radius:14px;background:var(--sf);font-size:14px}
+.info p{margin:0 0 6px}.info p:last-child{margin:0}
+.info ol{padding-left:20px;margin:4px 0 8px}
+.info li{margin:3px 0}
+.sh .list{padding:0 12px}
+.qj,.ps{display:flex;align-items:center;gap:12px;flex:1;min-height:60px;width:100%}
+.ck{width:28px;height:28px;border-radius:50%;border:2px solid var(--sf2);display:grid;place-items:center;color:transparent;flex:none}
+.ck .i{width:18px;height:18px}
+.ps[aria-pressed=true] .ck{background:var(--ac);border-color:var(--ac);color:#fff}
+.btn{height:44px;padding:0 18px;border-radius:22px;font-weight:700;flex:none}
+.btn.pri{background:var(--ac);color:#fff}.btn.danger{background:#d81f45;color:#fff}.btn.ghost{background:var(--sf)}
+</style>
+<div id="sheet" hidden></div>
+
+<style>
+.set{position:fixed;inset:0;z-index:25;background:var(--bg);color:var(--ink);overflow-y:auto;padding:calc(var(--st) + 8px) 16px calc(var(--sb) + 32px);transform:translateX(100%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+.set.open{transform:none;visibility:visible;transition:transform .25s ease}
+.sec{margin-top:22px}
+.sec h3{margin:0 0 8px 4px;font-size:14px;font-weight:800;color:var(--mu)}
+.card{background:var(--sf);border-radius:16px;padding:4px;overflow:hidden}
+.card .mi:active,.card .tg:active{background:var(--sf2)}
+.card>*+*{border-top:1px solid var(--ln)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--sf);border-radius:14px}
+.seg button{text-align:center;height:44px;border-radius:10px;font-weight:700;font-size:14px;color:var(--mu)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.kv{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 12px;font-size:15px}
+.kv b{font-weight:700}.kv span{color:var(--mu);text-align:end}
+.upd{display:flex;align-items:center;gap:12px;padding:12px}
+.upd p{flex:1;margin:0;font-size:14px}
+.upd p b{display:block;font-size:16px}
+.tg{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 12px;font-weight:700}
+.tg span{flex:1}.tg small{display:block;font-weight:500;color:var(--mu);font-size:13px}
+.tg i{width:48px;height:28px;border-radius:14px;background:var(--sf2);position:relative;flex:none;transition:background .2s}
+.tg i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgb(0 0 0/.3)}
+.tg[aria-checked=true] i{background:var(--ac)}.tg[aria-checked=true] i::after{transform:translateX(20px)}
+.foot{margin:22px 4px 0;font-size:13px;color:var(--mu);text-align:center}
+</style>
+<div id="set" class="set" inert role="dialog" aria-label="Postavke"><div class="wrap" id="setBody"></div></div>
+
+<style>
+#dlg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px}
+.dbg{position:absolute;inset:0;background:rgb(0 0 0/.5)}
+.dlg{position:relative;width:min(100%,400px);background:var(--bg);color:var(--ink);border-radius:20px;padding:20px}
+.dlg h3{margin:0 0 6px;font-size:20px;line-height:1.2}
+.dlg p{margin:0;color:var(--mu)}
+.dlg label{display:block;font-size:13px;font-weight:700;color:var(--mu);margin-top:12px}
+.dlg input{display:block;width:100%;height:48px;margin-top:4px;padding:0 12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);font-size:16px;color:var(--ink)}
+.dlg .row{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+#toast{position:fixed;left:50%;bottom:calc(var(--sb) + 150px);transform:translateX(-50%);z-index:50;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;max-width:90vw;opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+#toast.show{opacity:1}
+.np.open~#toast{bottom:auto;top:calc(var(--st) + 64px)}
+#prog{position:fixed;inset:0;z-index:45;display:grid;place-items:center;background:rgb(0 0 0/.5);padding:16px}
+#prog div{width:min(100%,340px);background:var(--bg);border-radius:20px;padding:20px}
+#prog b{display:block;margin-bottom:4px}
+#prog small{display:block;color:var(--mu);margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#prog span{display:block;height:8px;border-radius:4px;background:var(--sf);overflow:hidden}
+#prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .15s}
+</style>
+<div id="dlg" hidden></div>
+<div id="prog" hidden><div><b>Uvozim…</b><small></small><span><i></i></span></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="fFiles" multiple accept="audio/*,.mp3,.m4a,.aac,.opus,.ogg,.oga,.webm,.weba,.wav,.flac" hidden>
+<input type="file" id="fDir" webkitdirectory multiple hidden>
+
+<script>
+{
+/* ---------- Ikone ---------- */
+const I={
+play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',
+next:'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',prev:'M6 6h2v12H6zm3.5 6l8.5 6V6z',
+shuffle:'M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z',
+repeat:'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z',
+repeat1:'M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z',
+heart:'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+heartO:'M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z',
+more:'M12 8a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z',
+plus:'M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z',
+search:'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+down:'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z',
+back:'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
+chev:'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+queue:'M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
+moon:'M12.34 2.02C6.59 1.82 2 6.42 2 12c0 5.52 4.48 10 10 10 3.71 0 6.93-2.02 8.66-5.02-7.51-.25-12.09-8.43-8.32-14.96z',
+folder:'M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
+note:'M12 3v10.55A4 4 0 1014 17V7h4V3h-6z',
+trash:'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+edit:'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 000-1.41l-2.34-2.34a1 1 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
+tune:'M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z',
+close:'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+plAdd:'M14 10H3v2h11v-2zm0-4H3v2h11V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM3 16h7v-2H3v2z',
+playNext:'M3 10h11v2H3zm0-4h11v2H3zm0 8h7v2H3zm13-1v8l6-4z',
+person:'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+playlist:'M4 10h12v2H4zm0-4h12v2H4zm0 8h8v2H4zm10 0v6l5-3z',
+sort:'M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z',
+refresh:'M17.65 6.35A7.96 7.96 0 0012 4a8 8 0 108 8h-2a6 6 0 11-1.76-4.24L13 11h7V4l-2.35 2.35z',
+check:'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z',
+download:'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+minus:'M19 13H5v-2h14v2z'
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const fmt=s=>{s=Math.max(0,Math.floor(isFinite(s)?s:0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const hue=s=>{let h=7;for(const c of String(s||''))h=(h*31+c.codePointAt(0))%360;return h};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const plz=(n,a,b,c)=>{const d=n%10,h=n%100;return d===1&&h!==11?a:(d>=2&&d<=4&&(h<12||h>14))?b:c};
+const pj=n=>n+' '+plz(n,'pjesma','pjesme','pjesama');
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d');
+const initial=t=>((t.title||'').trim()[0]||'♪').toUpperCase();
+const mb=b=>b>1e9?(b/1e9).toFixed(1)+' GB':Math.round((b||0)/1e6)+' MB';
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const EQ='<span class="eq"><i></i><i></i><i></i></span>';
+const isTop=(()=>{try{return window.top===window}catch{return false}})();
+
+/* ---------- Baza (IndexedDB, rezerva u memoriji) ---------- */
+let db=null;
+const mem={tracks:new Map(),blobs:new Map(),covers:new Map(),playlists:new Map(),kv:new Map()};
+const KP={kv:'k'};
+function openDB(){return new Promise((res,rej)=>{let r;try{r=indexedDB.open('ritam',1)}catch(e){return rej(e)}
+  r.onupgradeneeded=()=>{const d=r.result;for(const n of Object.keys(mem))if(!d.objectStoreNames.contains(n))d.createObjectStore(n,{keyPath:KP[n]||'id'})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'))})}
+function req(store,mode,fn){return new Promise((res,rej)=>{let out;const t=db.transaction(store,mode);const r=fn(t.objectStore(store));if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error)})}
+const dbGet=(s,k)=>db?req(s,'readonly',o=>o.get(k)):Promise.resolve(mem[s].get(k));
+const dbAll=s=>db?req(s,'readonly',o=>o.getAll()):Promise.resolve([...mem[s].values()]);
+const dbPut=(s,v)=>db?req(s,'readwrite',o=>o.put(v)):(mem[s].set(v[KP[s]||'id'],v),Promise.resolve());
+const dbDel=(s,k)=>db?req(s,'readwrite',o=>o.delete(k)):(mem[s].delete(k),Promise.resolve());
+const dbClear=s=>db?req(s,'readwrite',o=>o.clear()):(mem[s].clear(),Promise.resolve());
+const kvGet=async k=>(await dbGet('kv',k).catch(()=>null))?.v;
+const kvSet=(k,v)=>dbPut('kv',{k,v}).catch(()=>{});
+
+/* ---------- Stanje ---------- */
+let tracks=[],byId=new Map(),playlists=[],curList=[],dirHandle=null,installEvt=null,instHide=false;
+const S={view:'songs',q:'',sort:'added',artist:null,playlist:null};
+const P={queue:[],orig:null,i:-1,shuffle:false,repeat:'off',sleepEnd:0,sleepAtEnd:false,timer:0};
+const curId=()=>P.queue[P.i];
+const APP_VERSION='1.1.0';
+const U={latest:null,notes:'',checking:false,auto:true,checked:0};
+const ls={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const SORTS={added:'Najnovije',title:'Naziv',artist:'Izvođač',plays:'Najslušanije',last:'Nedavno puštene'};
+
+/* ---------- Dugme "nazad" na Androidu ---------- */
+const backStack=[];let guarded=false;
+function guard(){if(isTop&&!guarded){try{history.pushState({ritam:1},'');guarded=true}catch{}}}
+function pushBack(fn){backStack.push(fn);guard()}
+function popBack(){const f=backStack.pop();if(f)f()}
+function clearBack(){while(backStack.length)backStack.pop()()}
+addEventListener('popstate',()=>{guarded=false;if(backStack.length){popBack();guard()}});
+
+/* ---------- Omoti ---------- */
+const coverUrl=new Map();
+async function getCover(id){if(coverUrl.has(id))return coverUrl.get(id);const r=await dbGet('covers',id).catch(()=>null);const u=r?URL.createObjectURL(r.blob):'';coverUrl.set(id,u);return u}
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const el=e.target;io.unobserve(el);setCv(el,el.dataset.cv)}},{rootMargin:'400px'});
+function setCv(el,id){getCover(id).then(u=>{if(u&&el.dataset.cv===id){el.style.backgroundImage=`url("${u}")`;el.classList.add('img')}})}
+function lazy(root=document){root.querySelectorAll('[data-cv]').forEach(el=>{if(el.dataset.cv&&!el.classList.contains('img'))io.observe(el)})}
+function coverData(t){return new Promise(async res=>{if(!t.cover)return res('');const r=await dbGet('covers',t.id).catch(()=>null);if(!r)return res('');const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>res('');f.readAsDataURL(r.blob)})}
+
+/* ---------- Čitanje MP3 tagova (ID3v2) ---------- */
+const ss=(b,i)=>(b[i]&127)<<21|(b[i+1]&127)<<14|(b[i+2]&127)<<7|(b[i+3]&127);
+function unsync(b){const o=[];for(let i=0;i<b.length;i++){o.push(b[i]);if(b[i]===255&&b[i+1]===0)i++}return new Uint8Array(o)}
+function dec(enc,d){try{return new TextDecoder(['latin1','utf-16','utf-16be','utf-8'][enc]||'utf-8').decode(d)}catch{return''}}
+const txt=d=>dec(d[0],d.subarray(1)).split('\0').map(s=>s.trim()).find(Boolean)||'';
+function pic(d,ver){const enc=d[0];let i=1,mime;
+  if(ver===2){mime='image/'+String.fromCharCode(d[1],d[2],d[3]).toLowerCase().replace('jpg','jpeg');i=4}
+  else{let j=i;while(j<d.length&&d[j]!==0)j++;mime=dec(0,d.subarray(i,j))||'image/jpeg';i=j+1}
+  i++;
+  if(enc===1||enc===2){while(i+1<d.length&&!(d[i]===0&&d[i+1]===0))i+=2;i+=2}else{while(i<d.length&&d[i]!==0)i++;i++}
+  if(!mime.includes('/'))mime='image/'+mime.toLowerCase();
+  if(mime==='image/jpg')mime='image/jpeg';
+  return i<d.length?new Blob([d.slice(i)],{type:mime}):null}
+async function readID3(f){
+  const h=new Uint8Array(await f.slice(0,10).arrayBuffer());
+  if(h[0]!==73||h[1]!==68||h[2]!==51)return{};
+  const ver=h[3],fl=h[5],size=ss(h,6);
+  let b=new Uint8Array(await f.slice(10,10+size).arrayBuffer());
+  if(fl&0x80&&ver<4)b=unsync(b);
+  let p=0;
+  if(fl&0x40&&ver>2)p=ver===4?ss(b,0):((b[0]<<24|b[1]<<16|b[2]<<8|b[3])>>>0)+4;
+  const out={},idL=ver===2?3:4,hd=ver===2?6:10;
+  const MAP={TIT2:'title',TT2:'title',TPE1:'artist',TP1:'artist',TALB:'album',TAL:'album'};
+  while(p+hd<=b.length){
+    const id=String.fromCharCode(...b.subarray(p,p+idL));
+    if(!/^[A-Z0-9]{3,4}$/.test(id))break;
+    const len=ver===2?(b[p+3]<<16|b[p+4]<<8|b[p+5]):ver===4?ss(b,p+4):((b[p+4]<<24|b[p+5]<<16|b[p+6]<<8|b[p+7])>>>0);
+    if(len<=0||p+hd+len>b.length)break;
+    const d=b.subarray(p+hd,p+hd+len);p+=hd+len;
+    const k=MAP[id];
+    if(k&&!out[k])out[k]=txt(d);
+    else if((id==='APIC'||id==='PIC')&&!out.cover){try{out.cover=pic(d,ver)}catch{}}
+  }
+  return out}
+
+/* ---------- Čišćenje naziva fajla ---------- */
+function parseName(n){
+  let s=n.replace(/\.[^.]+$/,'').replace(/_/g,' ');
+  s=s.replace(/[\(\[][^\)\]]*(official|video|audio|lyric|lyrics|hd|hq|4k|visuali[sz]er|tekst|spot|music|mv|clip|kbps|prod)[^\)\]]*[\)\]]/gi,'');
+  s=s.replace(/\b(official\s+(music\s+)?video|official\s+audio|lyrics?\s+video|lyrics?|hq|hd|4k)\b/gi,'');
+  s=s.replace(/\s*\|.*$/,'').replace(/\s{2,}/g,' ').trim().replace(/^[-–—\s]+|[-–—\s]+$/g,'');
+  const m=s.split(/\s+[-–—]\s+/);
+  if(m.length>=2&&m[0].trim())return{artist:m[0].trim(),title:m.slice(1).join(' - ').trim()};
+  return{artist:'',title:s||n}}
+function getDuration(blob){return new Promise(res=>{const a=new Audio(),u=URL.createObjectURL(blob);let done=false;
+  const fin=d=>{if(done)return;done=true;URL.revokeObjectURL(u);a.removeAttribute('src');res(isFinite(d)?d:0)};
+  a.preload='metadata';a.onloadedmetadata=()=>fin(a.duration);a.onerror=()=>fin(0);setTimeout(()=>fin(0),4000);a.src=u})}
+const AUDIO_RE=/\.(mp3|m4a|aac|opus|ogg|oga|webm|weba|wav|flac|mp4)$/i;
+const mimeFor=n=>({mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',aac:'audio/aac',opus:'audio/ogg',ogg:'audio/ogg',oga:'audio/ogg',webm:'audio/webm',weba:'audio/webm',wav:'audio/wav',flac:'audio/flac'})[(n.split('.').pop()||'').toLowerCase()]||'audio/mpeg';
+
+/* ---------- Uvoz ---------- */
+function prog(k,n,name){const p=$('#prog');p.hidden=false;p.querySelector('b').textContent=`Uvozim ${k} od ${n}`;p.querySelector('small').textContent=name||'';p.querySelector('i').style.width=(n?k/n*100:0)+'%'}
+async function importFiles(list){
+  const files=[...list].filter(f=>AUDIO_RE.test(f.name)||(f.type||'').startsWith('audio/'));
+  if(!files.length){toast('U odabiru nema audio fajlova');return}
+  try{navigator.storage?.persist?.()}catch{}
+  const have=new Set(tracks.map(t=>t.fileName+'|'+t.size));
+  let added=0,skip=0,fail=0,full=false;
+  for(let k=0;k<files.length;k++){
+    const f=files[k];prog(k,files.length,f.name);
+    if(have.has(f.name+'|'+f.size)){skip++;continue}
+    try{
+      let tag={};try{tag=await readID3(f)}catch{}
+      const fn=parseName(f.name);
+      const type=f.type||mimeFor(f.name);
+      const blob=new Blob([await f.arrayBuffer()],{type});
+      const id=uid();
+      const t={id,title:tag.title||fn.title,artist:tag.artist||fn.artist||'Nepoznat izvođač',album:tag.album||'',duration:await getDuration(blob),size:f.size,fileName:f.name,added:Date.now()+k,fav:false,plays:0,last:0,cover:!!tag.cover};
+      await dbPut('blobs',{id,blob});
+      if(tag.cover)await dbPut('covers',{id,blob:tag.cover});
+      await dbPut('tracks',t);
+      tracks.push(t);byId.set(id,t);have.add(f.name+'|'+f.size);added++;
+    }catch(e){fail++;if(e&&e.name==='QuotaExceededError'){full=true;break}}
+  }
+  $('#prog').hidden=true;render();
+  let m=added?`Dodano: ${pj(added)}`:'Nema novih pjesama';
+  if(skip)m+=` · ${skip} već postoji`;
+  if(full)m='Nema više mjesta na telefonu. '+m;else if(fail)m+=` · ${fail} nije uspjelo`;
+  toast(m,3500);
+}
+async function walk(dir,out=[]){for await(const e of dir.values()){if(e.kind==='file'){if(AUDIO_RE.test(e.name))out.push(await e.getFile())}else await walk(e,out)}return out}
+async function pickDir(){
+  if(isTop&&window.showDirectoryPicker){
+    try{const h=await window.showDirectoryPicker({id:'snaptube',startIn:'downloads',mode:'read'});
+      dirHandle=h;kvSet('dir',h);prog(0,0,'Čitam folder…');importFiles(await walk(h))}
+    catch(e){$('#prog').hidden=true;if(e.name!=='AbortError')$('#fDir').click()}
+  }else $('#fDir').click();
+}
+async function refreshDir(){
+  if(!dirHandle)return pickDir();
+  try{let p=await dirHandle.queryPermission?.({mode:'read'});if(p!=='granted')p=await dirHandle.requestPermission({mode:'read'});
+    if(p!=='granted'){toast('Nema dozvole za folder');return}
+    prog(0,0,'Čitam folder…');importFiles(await walk(dirHandle))}
+  catch{$('#prog').hidden=true;toast('Folder više nije dostupan, odaberi ga ponovo');dirHandle=null;kvSet('dir',null)}
+}
+$('#fFiles').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)});
+$('#fDir').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)importFiles(f)});
+
+/* ---------- Prikaz ---------- */
+function filt(list){const q=norm(S.q);return q?list.filter(t=>norm(t.title+' '+t.artist+' '+t.album).includes(q)):list}
+const byTitle=(a,b)=>a.title.localeCompare(b.title,'bs');
+function sortList(l){const f={added:(a,b)=>b.added-a.added,title:byTitle,artist:(a,b)=>a.artist.localeCompare(b.artist,'bs')||byTitle(a,b),plays:(a,b)=>(b.plays||0)-(a.plays||0)||byTitle(a,b),last:(a,b)=>(b.last||0)-(a.last||0)}[S.sort]||((a,b)=>b.added-a.added);return l.sort(f)}
+function row(t,i){const on=t.id===curId();
+  return `<li class="tr${on?' on':''}" data-i="${i}"><span class="cv" style="--h:${hue(t.artist)}" data-cv="${t.cover?t.id:''}">${esc(initial(t))}${on?EQ:''}</span><span class="tx"><b>${esc(t.title)}</b><small>${t.fav?ic('heart'):''}<span>${esc(t.artist)}${t.duration?' · '+fmt(t.duration):''}</span></small></span><button class="ib" data-more="${t.id}" aria-label="Opcije">${ic('more')}</button></li>`}
+function trackList(list){curList=list.map(t=>t.id);return `<ul class="list">${list.map(row).join('')}</ul>`}
+function listHead(title,n,sortable){return `<div class="lh"><div class="tx"><h2>${title}</h2><small>${pj(n)}</small></div>${sortable?`<button class="chip" data-a="sort">${ic('sort')}${SORTS[S.sort]}</button>`:''}<button class="ib" data-a="shuffleAll" aria-label="Pusti nasumično">${ic('shuffle')}</button><button class="pbtn" data-a="playAll" aria-label="Pusti sve">${ic('play')}</button></div>`}
+function detailHead(title,sub,menu){return `<div class="dh"><button class="ib" data-a="back" aria-label="Nazad">${ic('back')}</button><div class="tx"><h2>${esc(title)}</h2><small>${sub}</small></div>${menu?`<button class="ib" data-a="plMenu" aria-label="Opcije plejliste">${ic('more')}</button>`:''}</div><div class="acts"><button class="pbtn wide" data-a="playAll">${ic('play')}Pusti</button><button class="chip" data-a="shuffleAll">${ic('shuffle')}Nasumično</button>${menu?`<button class="chip" data-a="plAddSongs">${ic('plus')}Dodaj pjesme</button>`:''}</div>`}
+const note=m=>`<p class="note">${m}</p>`;
+const REC=`<svg class="rec" viewBox="0 0 240 240" aria-hidden="true"><g class="spin"><circle cx="120" cy="120" r="112" fill="#15161b"/><circle cx="120" cy="120" r="96" fill="none" stroke="#2b2c35" stroke-width="2"/><circle cx="120" cy="120" r="82" fill="none" stroke="#2b2c35" stroke-width="2"/><circle cx="120" cy="120" r="68" fill="none" stroke="#2b2c35" stroke-width="2"/><path d="M58 64a86 86 0 0 1 52-28" stroke="#fff" stroke-opacity=".22" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="120" cy="120" r="40" fill="#ff3b5c"/><path transform="translate(106 104) scale(1.2)" d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z" fill="#fff"/></g></svg>`;
+function emptyHTML(){return `<div class="empty">${REC}<h2>Tvoja muzika, bez reklama</h2><p class="mu">Uvezi pjesme koje si skinuo preko Snaptubea. Ostaju u aplikaciji i sviraju bez interneta, i kad je ekran zaključan.</p><button class="add lg" data-a="impDir">${ic('folder')}Uvezi Snaptube folder</button><button class="chip" data-a="impFiles">${ic('note')}Odaberi pojedinačne pjesme</button><p class="mu sm">Snaptube muziku obično čuva u<br><b>snaptube › download › SnapTube Audio</b></p></div>`}
+function bands(){let h='';
+  if(hasUpdate())h+=`<div class="band hot"><span>Nova verzija ${esc(U.latest)} je spremna</span><button class="btn" data-a="doUpd">Ažuriraj</button></div>`;
+  if(!db)h+=`<div class="band"><span>Ovaj preglednik ne dozvoljava pohranu, pa se pjesme brišu kad zatvoriš stranicu. Instaliraj aplikaciju sa svoje adrese.</span></div>`;
+  if(installEvt&&!instHide)h+=`<div class="band hot"><span>Instaliraj Ritam na početni ekran</span><button class="btn" data-a="install">Instaliraj</button><button class="ib" data-a="instHide" aria-label="Sakrij">${ic('close')}</button></div>`;
+  return h}
+function render(){
+  const v=$('#view');
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view));
+  $('#searchBox').hidden=!tracks.length;
+  if(!tracks.length){curList=[];v.innerHTML=bands()+emptyHTML();return}
+  let h=bands();
+  if(S.view==='songs'||S.view==='favs'){
+    const fav=S.view==='favs';
+    const list=sortList(filt(fav?tracks.filter(t=>t.fav):tracks.slice()));
+    h+=listHead(fav?'Omiljene':'Sve pjesme',list.length,true)+trackList(list);
+    if(!list.length)h+=note(S.q?'Ništa ne odgovara pretrazi.':'Još nema omiljenih. Dodirni srce kod pjesme.');
+  }else if(S.view==='artists'){
+    if(S.artist!=null){
+      const list=filt(tracks.filter(t=>t.artist===S.artist)).sort(byTitle);
+      h+=detailHead(S.artist,pj(list.length))+trackList(list);
+    }else{
+      const m=new Map();for(const t of tracks){if(!m.has(t.artist))m.set(t.artist,[]);m.get(t.artist).push(t)}
+      const q=norm(S.q);const arr=[...m].filter(([a])=>norm(a).includes(q)).sort((a,b)=>a[0].localeCompare(b[0],'bs'));
+      curList=[];
+      h+=`<div class="lh"><div class="tx"><h2>Izvođači</h2><small>${arr.length}</small></div></div><ul class="list">${arr.map(([a,ts])=>`<li class="ar" data-artist="${esc(a)}"><span class="cv round" style="--h:${hue(a)}" data-cv="${ts.find(t=>t.cover)?.id||''}">${esc((a[0]||'?').toUpperCase())}</span><span class="tx"><b>${esc(a)}</b><small>${pj(ts.length)}</small></span><span class="chev">${ic('chev')}</span></li>`).join('')}</ul>`;
+      if(!arr.length)h+=note('Ništa ne odgovara pretrazi.');
+    }
+  }else{
+    const p=S.playlist&&playlists.find(x=>x.id===S.playlist);
+    if(p){
+      const list=filt(p.ids.map(id=>byId.get(id)).filter(Boolean));
+      h+=detailHead(p.name,pj(list.length),true)+trackList(list);
+      if(!list.length)h+=note(S.q?'Ništa ne odgovara pretrazi.':'Plejlista je prazna. Dodaj pjesme dugmetom iznad.');
+    }else{
+      S.playlist=null;curList=[];
+      const q=norm(S.q);const arr=playlists.filter(x=>norm(x.name).includes(q)).sort((a,b)=>b.created-a.created);
+      h+=`<div class="lh"><div class="tx"><h2>Plejliste</h2><small>${arr.length}</small></div><button class="chip" data-a="newPl">${ic('plus')}Nova plejlista</button></div><ul class="list">${arr.map(x=>{const c=x.ids.map(id=>byId.get(id)).find(t=>t&&t.cover);return `<li class="pl" data-pl="${x.id}"><span class="cv" style="--h:${hue(x.name)}" data-cv="${c?c.id:''}">${ic('playlist')}</span><span class="tx"><b>${esc(x.name)}</b><small>${pj(x.ids.filter(id=>byId.has(id)).length)}</small></span><span class="chev">${ic('chev')}</span></li>`}).join('')}</ul>`;
+      if(!arr.length)h+=S.q?note('Ništa ne odgovara pretrazi.'):`<div class="empty"><p class="mu">Napravi plejlistu, npr. za teretanu ili auto. Pjesme dodaješ preko ⋮ kod pjesme ili dugmetom Dodaj pjesme.</p><button class="add lg" data-a="newPl">${ic('plus')}Nova plejlista</button></div>`;
+    }
+  }
+  v.innerHTML=h;lazy(v);
+}
+function markPlaying(){document.querySelectorAll('#view .tr').forEach(li=>{const on=curList[li.dataset.i]===curId();li.classList.toggle('on',on);const cv=li.querySelector('.cv'),eq=cv.querySelector('.eq');if(on&&!eq)cv.insertAdjacentHTML('beforeend',EQ);if(!on&&eq)eq.remove()})}
+function setTab(v){backStack.length=0;S.view=v;S.artist=null;S.playlist=null;render();scrollTo(0,0)}
+function openArtist(a){S.view='artists';S.artist=a;render();scrollTo(0,0);pushBack(()=>{S.artist=null;render()})}
+function openPl(id){S.view='playlists';S.playlist=id;render();scrollTo(0,0);pushBack(()=>{S.playlist=null;render()})}
+
+/* ---------- Plejer ---------- */
+const au=new Audio();au.preload='auto';
+let curUrl=null,tok=0,drag=false,lastSave=0,lastPos=0;
+async function load(i,auto=true,pos=0){
+  const my=++tok,id=P.queue[i],t=byId.get(id);if(!t)return;
+  P.i=i;updateNow();
+  const r=await dbGet('blobs',id).catch(()=>null);if(my!==tok)return;
+  if(!r){toast('Fajl ove pjesme nedostaje');return}
+  if(curUrl)URL.revokeObjectURL(curUrl);
+  curUrl=URL.createObjectURL(r.blob);au.src=curUrl;
+  if(pos>0)au.addEventListener('loadedmetadata',()=>{try{au.currentTime=pos}catch{}},{once:true});
+  if(auto){au.play().catch(()=>{});t.plays=(t.plays||0)+1;t.last=Date.now();dbPut('tracks',t).catch(()=>{})}
+  setSession(t);saveState();
+}
+function playList(ids,i=0){if(!ids.length)return;
+  if(P.shuffle){P.orig=ids.slice();const cur=ids[i];const rest=ids.filter((_,k)=>k!==i);P.queue=[cur,...shuf(rest)];i=0}else{P.queue=ids.slice();P.orig=null}
+  load(i)}
+function play(){if(P.i<0){if(curList.length)playList(curList,0);return}if(!au.src){load(P.i);return}au.play().catch(()=>{})}
+const toggle=()=>au.paused?play():au.pause();
+function next(){if(!P.queue.length)return;if(P.i<P.queue.length-1)load(P.i+1);else if(P.repeat==='all')load(0);else{au.pause();au.currentTime=0}}
+function prev(){if(!P.queue.length)return;if(au.currentTime>3||P.i===0)au.currentTime=0;else load(P.i-1)}
+function toggleShuffle(){const cur=curId();P.shuffle=!P.shuffle;
+  if(P.i>=0){if(P.shuffle){P.orig=P.queue.slice();P.queue=[cur,...shuf(P.queue.filter((_,k)=>k!==P.i))];P.i=0}
+    else if(P.orig){P.queue=P.orig;P.orig=null;P.i=Math.max(0,P.queue.indexOf(cur))}}
+  updateNow();saveState();toast(P.shuffle?'Nasumično: uključeno':'Nasumično: isključeno')}
+function cycleRepeat(){P.repeat={off:'all',all:'one',one:'off'}[P.repeat];updateNow();saveState();toast({off:'Ponavljanje isključeno',all:'Ponavlja sve',one:'Ponavlja ovu pjesmu'}[P.repeat])}
+function playNext(id){if(P.i<0)return playList([id],0);P.queue.splice(P.i+1,0,id);if(P.orig)P.orig.push(id);saveState()}
+function enqueue(id){if(P.i<0)return playList([id],0);P.queue.push(id);if(P.orig)P.orig.push(id);saveState()}
+function saveState(){kvSet('state',{q:P.queue,i:P.i,id:curId(),pos:au.currentTime||0,sh:P.shuffle,rp:P.repeat,orig:P.orig})}
+function setPlayIcons(){const p=!au.paused;$('#bPlay').innerHTML=ic(p?'pause':'play');$('#mPlay').innerHTML=ic(p?'pause':'play');document.body.classList.toggle('playing',p);try{navigator.mediaSession.playbackState=p?'playing':'paused'}catch{}}
+function sleepLabel(){$('#slp').textContent=P.sleepEnd?Math.max(1,Math.ceil((P.sleepEnd-Date.now())/60000))+' min':P.sleepAtEnd?'Kraj pjesme':'Tajmer';$('#bSl').classList.toggle('act',!!(P.sleepEnd||P.sleepAtEnd))}
+function paintCv(el,t){el.style.setProperty('--h',hue(t.artist));el.style.backgroundImage='';el.classList.remove('img');el.textContent=initial(t);el.dataset.cv=t.cover?t.id:'';if(t.cover)setCv(el,t.id)}
+function updateNow(){
+  const t=byId.get(curId());const m=$('#mini');
+  if(!t){m.hidden=true;document.body.classList.remove('has-mini');markPlaying();return}
+  m.hidden=false;document.body.classList.add('has-mini');
+  const h=hue(t.artist);m.style.setProperty('--h',h);$('#np').style.setProperty('--h',h);
+  $('#mT').textContent=t.title;$('#mA').textContent=t.artist;
+  $('#npT').textContent=t.title;$('#npA').textContent=t.artist+(t.album?' · '+t.album:'');
+  if($('#mCv').dataset.for!==t.id){paintCv($('#mCv'),t);paintCv($('#npArt'),t);$('#mCv').dataset.for=t.id}
+  $('#npFav').innerHTML=ic(t.fav?'heart':'heartO');$('#npFav').classList.toggle('act',!!t.fav);
+  $('#bSh').classList.toggle('act',P.shuffle);
+  $('#bRp').innerHTML=ic(P.repeat==='one'?'repeat1':'repeat');$('#bRp').classList.toggle('act',P.repeat!=='off');
+  $('#tDur').textContent=fmt(au.duration||t.duration);
+  setPlayIcons();sleepLabel();markPlaying();
+}
+function setSession(t){if(!('mediaSession' in navigator))return;
+  coverData(t).then(src=>{if(curId()!==t.id)return;try{navigator.mediaSession.metadata=new MediaMetadata({title:t.title,artist:t.artist,album:t.album||'Ritam',artwork:src?[{src,sizes:'512x512'}]:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]})}catch{}})}
+function setupSession(){const ms=navigator.mediaSession;if(!ms)return;
+  const h={play:()=>play(),pause:()=>au.pause(),stop:()=>au.pause(),previoustrack:prev,nexttrack:next,
+    seekto:d=>{au.currentTime=d.seekTime},seekbackward:d=>{au.currentTime=Math.max(0,au.currentTime-(d.seekOffset||10))},seekforward:d=>{au.currentTime=Math.min(au.duration||0,au.currentTime+(d.seekOffset||10))}};
+  for(const k in h){try{ms.setActionHandler(k,h[k])}catch{}}}
+au.addEventListener('play',setPlayIcons);
+au.addEventListener('pause',()=>{setPlayIcons();saveState()});
+au.addEventListener('loadedmetadata',()=>{const t=byId.get(curId());$('#tDur').textContent=fmt(au.duration);if(t&&!t.duration&&isFinite(au.duration)){t.duration=au.duration;dbPut('tracks',t).catch(()=>{})}});
+au.addEventListener('timeupdate',()=>{
+  const d=au.duration||0,c=au.currentTime,now=Date.now();
+  $('#mPr').style.width=(d?c/d*100:0)+'%';
+  if(!drag){$('#seek').value=d?Math.round(c/d*1000):0;$('#tCur').textContent=fmt(c)}
+  if(now-lastSave>5000){lastSave=now;saveState()}
+  if(now-lastPos>1000){lastPos=now;try{if(d&&isFinite(d))navigator.mediaSession.setPositionState({duration:d,position:Math.min(c,d),playbackRate:au.playbackRate||1})}catch{}}
+  if(P.sleepEnd&&now>=P.sleepEnd)sleepFire();
+});
+au.addEventListener('ended',()=>{
+  if(P.sleepAtEnd){P.sleepAtEnd=false;sleepLabel();toast('Tajmer: muzika zaustavljena');return}
+  if(P.repeat==='one'){au.currentTime=0;au.play().catch(()=>{});return}
+  if(P.i<P.queue.length-1)load(P.i+1);else if(P.repeat==='all')load(0);else{au.currentTime=0;setPlayIcons()}
+});
+au.addEventListener('error',()=>{if(au.src&&P.i>=0){toast('Ova pjesma ne može da se pusti');}});
+const seek=$('#seek');
+seek.addEventListener('input',()=>{drag=true;$('#tCur').textContent=fmt(seek.value/1000*(au.duration||0))});
+seek.addEventListener('change',()=>{if(au.duration)au.currentTime=seek.value/1000*au.duration;drag=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveState()});
+function setSleep(v){clearTimeout(P.timer);P.sleepEnd=0;P.sleepAtEnd=false;
+  if(v==='end')P.sleepAtEnd=true;
+  else if(+v>0){P.sleepEnd=Date.now()+v*60000;P.timer=setTimeout(sleepFire,v*60000)}
+  sleepLabel();toast(v==='end'?'Staje na kraju pjesme':+v>0?`Muzika staje za ${v} min`:'Tajmer isključen')}
+function sleepFire(){clearTimeout(P.timer);P.sleepEnd=0;au.pause();sleepLabel();toast('Tajmer: muzika zaustavljena')}
+setInterval(()=>{if(P.sleepEnd)sleepLabel()},15000);
+function openNp(){if(P.i<0)return;const n=$('#np');n.inert=false;n.classList.add('open');pushBack(closeNp)}
+function closeNp(){const n=$('#np');n.classList.remove('open');n.inert=true}
+function closeNpUI(){if(backStack.at(-1)===closeNp)popBack();else closeNp()}
+
+/* ---------- Biblioteka ---------- */
+function toggleFav(id){const t=byId.get(id);if(!t)return;t.fav=!t.fav;dbPut('tracks',t).catch(()=>{});render();updateNow();toast(t.fav?'Dodano u omiljene':'Uklonjeno iz omiljenih')}
+async function editTrack(id){const t=byId.get(id);if(!t)return;
+  const r=await ask({title:'Uredi pjesmu',fields:[{label:'Naziv',value:t.title},{label:'Izvođač',value:t.artist},{label:'Album',value:t.album}],ok:'Sačuvaj'});
+  if(!r)return;t.title=r[0]||t.title;t.artist=r[1]||'Nepoznat izvođač';t.album=r[2]||'';
+  await dbPut('tracks',t).catch(()=>{});
+  if(S.artist!=null&&!tracks.some(x=>x.artist===S.artist))S.artist=t.artist;
+  render();$('#mCv').dataset.for='';updateNow();if(curId()===id)setSession(t);toast('Sačuvano')}
+async function delTrack(id){
+  const wasCur=curId()===id,before=P.queue.slice(0,P.i).filter(x=>x===id).length;
+  tracks=tracks.filter(t=>t.id!==id);byId.delete(id);
+  await Promise.all([dbDel('tracks',id),dbDel('blobs',id),dbDel('covers',id)]).catch(()=>{});
+  for(const p of playlists)if(p.ids.includes(id)){p.ids=p.ids.filter(x=>x!==id);dbPut('playlists',p).catch(()=>{})}
+  P.queue=P.queue.filter(x=>x!==id);if(P.orig)P.orig=P.orig.filter(x=>x!==id);
+  if(wasCur){au.pause();if(P.queue.length)load(Math.min(P.i-before,P.queue.length-1),false);else{P.i=-1;au.removeAttribute('src');au.load();updateNow()}}
+  else P.i-=before;
+  saveState();render();toast('Pjesma obrisana')}
+async function newPlaylist(ids=[]){const r=await ask({title:'Nova plejlista',fields:[{label:'Naziv',value:''}],ok:'Napravi'});
+  if(!r||!r[0])return;const p={id:uid(),name:r[0],ids:[...new Set(ids)],created:Date.now()};playlists.push(p);await dbPut('playlists',p).catch(()=>{});render();toast(ids.length?`Napravljena „${p.name}“ i dodano`:`Plejlista „${p.name}“ napravljena`)}
+function addToPl(pid,ids){const p=playlists.find(x=>x.id===pid);if(!p)return;const n=ids.filter(id=>!p.ids.includes(id));p.ids.push(...n);dbPut('playlists',p).catch(()=>{});render();toast(n.length?`Dodano u „${p.name}“`:'Već je u plejlisti')}
+
+/* ---------- Donji listovi i dijalozi ---------- */
+const mi=(icon,act,label,cls='',sub='',attrs='')=>`<button class="mi ${cls}" data-s="${act}" ${attrs}>${ic(icon)}<span>${label}${sub?`<small>${sub}</small>`:''}</span></button>`;
+function closeSheetNow(){const s=$('#sheet');s.classList.remove('open');setTimeout(()=>{if(!s.classList.contains('open')){s.hidden=true;s.innerHTML=''}},230)}
+function closeSheet(){if(backStack.at(-1)===closeSheetNow)popBack();else closeSheetNow()}
+function openSheet(html,bind){const s=$('#sheet');
+  s.innerHTML=`<div class="sbg"></div><div class="sh" role="dialog" aria-modal="true"><span class="grip"></span>${html}</div>`;
+  s.hidden=false;for(const k of Object.keys(s.dataset))delete s.dataset[k];
+  requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('open')));
+  s.querySelector('.sbg').onclick=closeSheet;
+  if(backStack.at(-1)!==closeSheetNow)pushBack(closeSheetNow);
+  lazy(s);bind&&bind(s)}
+function head(t){return `<div class="shh"><span class="cv" style="--h:${hue(t.artist)}" data-cv="${t.cover?t.id:''}">${esc(initial(t))}</span><span class="tx"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span></div>`}
+function trackSheet(id){const t=byId.get(id);if(!t)return;const inPl=S.view==='playlists'&&S.playlist&&!$('#np').classList.contains('open');
+  openSheet(head(t)+mi('playNext','playnext','Pusti sljedeću')+mi('queue','enqueue','Dodaj u red')+mi('plAdd','toPl','Dodaj u plejlistu')+mi(t.fav?'heart':'heartO','fav',t.fav?'Ukloni iz omiljenih':'Dodaj u omiljene')+mi('person','goArtist','Idi na izvođača','',esc(t.artist))+mi('edit','edit','Uredi naziv i izvođača')+(inPl?mi('minus','unPl','Ukloni iz ove plejliste'):'')+mi('trash','del','Obriši iz aplikacije','dg'),s=>{s.dataset.id=id})}
+function plPicker(ids){const t=byId.get(ids[0]);
+  openSheet(`<div class="shh"><span class="tx"><b>Dodaj u plejlistu</b><small>${ids.length>1?pj(ids.length):esc(t?.title||'')}</small></span></div>`+mi('plus','plNew','Nova plejlista')+playlists.map(p=>mi('playlist','addTo',esc(p.name),'',pj(p.ids.length),`data-p="${p.id}"`)).join(''),s=>{s.dataset.ids=ids.join(',')})}
+function sortSheet(){openSheet(`<div class="shh"><span class="tx"><b>Poredaj po</b></span></div>`+Object.entries(SORTS).map(([k,l])=>mi(S.sort===k?'check':'sort','sort',l,S.sort===k?'sel':'','',`data-v="${k}"`)).join(''))}
+function sleepSheet(){const opts=[['15','15 minuta'],['30','30 minuta'],['45','45 minuta'],['60','1 sat'],['90','1,5 sat'],['end','Na kraju ove pjesme']];
+  openSheet(`<div class="shh"><span class="tx"><b>Tajmer za spavanje</b><small>${P.sleepEnd?'Ostalo još '+$('#slp').textContent:P.sleepAtEnd?'Staje na kraju pjesme':'Muzika se sama zaustavi'}</small></span></div>`+opts.map(([v,l])=>mi('moon','sleep',l,'','',`data-v="${v}"`)).join('')+((P.sleepEnd||P.sleepAtEnd)?mi('close','sleep','Isključi tajmer','dg','','data-v="0"'):''))}
+function queueSheet(){const start=Math.max(0,P.i),items=P.queue.slice(start,start+150).map((id,k)=>({t:byId.get(id),k:k+start})).filter(x=>x.t);
+  const n=P.queue.length-P.i-1;
+  openSheet(`<div class="shh"><span class="tx"><b>Red reprodukcije</b><small>${n>0?pj(n)+' poslije ove':'Ovo je zadnja pjesma'}</small></span></div><ul class="list">${items.map(({t,k})=>`<li class="tr${k===P.i?' on':''}"><button class="qj" data-s="jump" data-q="${k}"><span class="cv" style="--h:${hue(t.artist)}" data-cv="${t.cover?t.id:''}">${esc(initial(t))}${k===P.i?EQ:''}</span><span class="tx"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span></button>${k!==P.i?`<button class="ib" data-s="qrm" data-q="${k}" aria-label="Ukloni iz reda">${ic('close')}</button>`:''}</li>`).join('')}</ul>`)}
+function importSheet(){const fs=isTop&&window.showDirectoryPicker;
+  openSheet(`<div class="shh"><span class="tx"><b>Dodaj muziku</b><small>MP3, M4A, OPUS, WAV, FLAC</small></span></div>`
+  +(dirHandle?mi('refresh','refresh','Osvježi Snaptube folder','',`Uvozi samo nove pjesme iz „${esc(dirHandle.name)}“`):'')
+  +mi('folder','impDir','Uvezi cijeli Snaptube folder','','Sve pjesme iz foldera odjednom'+(fs?', a aplikacija zapamti folder':''))
+  +mi('note','impFiles','Odaberi pojedinačne pjesme','','Dugo pritisni prvu pa označi ostale')
+  +`<div class="info"><p><b>Kako doći do Snaptube foldera</b></p><ol><li>U biraču fajlova dodirni meni <b>☰</b> gore lijevo i izaberi memoriju telefona.</li><li>Otvori <b>snaptube › download › SnapTube Audio</b>.</li><li>Za cijeli folder dodirni <b>Koristi ovaj folder</b>, pa <b>Dozvoli</b>.</li></ol><p class="mu">Birač fajlova obično zapamti zadnji folder, pa sljedeći put odmah dođeš do njega. Ne vidiš folder? U Snaptubeu otvori Postavke › Lokacija preuzimanja.</p></div>`)}
+function plMenu(){const p=playlists.find(x=>x.id===S.playlist);if(!p)return;
+  openSheet(`<div class="shh"><span class="tx"><b>${esc(p.name)}</b><small>${pj(p.ids.length)}</small></span></div>`+mi('plus','plAddSongs','Dodaj pjesme')+mi('edit','plRename','Preimenuj')+mi('trash','plDel','Obriši plejlistu','dg'))}
+function addSongsSheet(pid){const p=playlists.find(x=>x.id===pid);if(!p)return;const list=tracks.filter(t=>!p.ids.includes(t.id)).sort(byTitle);
+  openSheet(`<div class="shh"><span class="tx"><b>Dodaj u „${esc(p.name)}“</b><small>Dodirni pjesme koje želiš</small></span><button class="btn pri" data-s="addSel" id="addSel">Dodaj</button></div>${list.length?`<ul class="list">${list.map(t=>`<li><button class="ps" data-s="tog" data-id="${t.id}" aria-pressed="false"><span class="cv" style="--h:${hue(t.artist)}" data-cv="${t.cover?t.id:''}">${esc(initial(t))}</span><span class="tx"><b>${esc(t.title)}</b><small>${esc(t.artist)}</small></span><span class="ck">${ic('check')}</span></button></li>`).join('')}</ul>`:note('Sve pjesme su već u ovoj plejlisti.')}`,s=>{s.dataset.pid=pid})}
+/* ---------- Ekran postavki ---------- */
+function themeNow(){return ls.get('ritam-theme')||'auto'}
+function applyTheme(t){const r=document.documentElement;if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;
+  document.querySelectorAll('meta[name=theme-color]').forEach(m=>{m.content=t==='dark'?'#0e0f12':t==='light'?'#ffffff':(m.media.includes('dark')?'#0e0f12':'#ffffff')})}
+async function renderSet(){const b=$('#setBody');if(!$('#set').classList.contains('open'))return;
+  let est='',per=false;
+  try{const e=await navigator.storage.estimate();est=`${mb(e.usage)} od ~${mb(e.quota)}`}catch{}
+  try{per=await navigator.storage.persisted()}catch{}
+  const standalone=matchMedia('(display-mode: standalone)').matches,th=themeNow();
+  const upd=U.checking?'<p><b>Provjeravam…</b>Trenutna verzija '+APP_VERSION+'</p>'
+    :hasUpdate()?`<p><b>Nova verzija ${esc(U.latest)}</b>${U.notes?esc(U.notes):'Spremna za instalaciju'}</p><button class="btn pri" data-a="doUpd">Ažuriraj</button>`
+    :`<p><b>Verzija ${APP_VERSION}</b>${U.latest?'Imaš najnoviju verziju':'Dodirni da provjeriš'}</p><button class="btn ghost" data-a="checkUpd">Provjeri</button>`;
+  b.innerHTML=`<div class="dh"><button class="ib" data-a="closeSet" aria-label="Nazad">${ic('back')}</button><div class="tx"><h2>Postavke</h2></div></div>
+  <div class="sec"><h3>Izgled</h3><div class="seg">${[['auto','Kao telefon'],['light','Svijetla'],['dark','Tamna']].map(([v,l])=>`<button data-a="theme" data-v="${v}" aria-pressed="${th===v}">${l}</button>`).join('')}</div></div>
+  <div class="sec"><h3>Ažuriranja</h3><div class="card"><div class="upd">${upd}</div>
+    <button class="tg" data-a="autoUpd" role="switch" aria-checked="${U.auto}"><span>Automatski ažuriraj<small>Kad otvoriš aplikaciju, a muzika ne svira</small></span><i></i></button></div></div>
+  <div class="sec"><h3>Biblioteka</h3><div class="card">
+    <div class="kv"><b>Pjesme</b><span>${tracks.length}</span></div>
+    <div class="kv"><b>Plejliste</b><span>${playlists.length}</span></div>
+    ${est?`<div class="kv"><b>Zauzeto</b><span>${est}${per?'<br>zaštićeno od brisanja':''}</span></div>`:''}
+    ${mi('plus','impAny','Dodaj muziku')}
+    ${dirHandle?mi('refresh','refresh','Osvježi Snaptube folder','','Uvozi samo nove pjesme'):''}
+  </div></div>
+  <div class="sec"><h3>Aplikacija</h3><div class="card">
+    ${installEvt?mi('download','install','Instaliraj na početni ekran'):`<div class="kv"><b>Instalacija</b><span>${standalone?'Instalirana':'Chrome ⋮ › Dodaj na početni ekran'}</span></div>`}
+  </div></div>
+  <div class="sec"><h3>Brisanje</h3><div class="card">${mi('trash','wipe','Obriši cijelu biblioteku','dg','Pjesme i plejliste iz aplikacije; originali na telefonu ostaju')}</div></div>
+  <p class="foot">Ritam ${APP_VERSION} · pjesme su sačuvane samo na ovom telefonu</p>`}
+function openSet(){const e=$('#set');e.inert=false;e.classList.add('open');pushBack(closeSet);renderSet()}
+function closeSet(){const e=$('#set');e.classList.remove('open');e.inert=true}
+function closeSetUI(){if(backStack.at(-1)===closeSet)popBack();else closeSet()}
+
+/* ---------- Automatsko ažuriranje ---------- */
+const canUpd=()=>isTop&&(location.protocol==='https:'||location.hostname==='localhost');
+const vnum=v=>String(v||'0').split('.').map(Number);
+function hasUpdate(){if(!U.latest)return false;const a=vnum(U.latest),b=vnum(APP_VERSION);for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)}return false}
+async function checkUpdate(manual){
+  if(!canUpd()){if(manual)toast('Ažuriranja rade u aplikaciji otvorenoj sa tvoje Vercel adrese');return}
+  U.checking=true;renderSet();
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();U.latest=j.version||null;U.notes=j.notes||'';U.checked=Date.now()}
+  catch{if(manual)toast('Nema interneta, probaj kasnije')}
+  U.checking=false;
+  if(hasUpdate()&&!manual&&U.auto&&au.paused&&sessionStorage.getItem('ritam-upd')!==U.latest){sessionStorage.setItem('ritam-upd',U.latest);applyUpdate();return}
+  render();renderSet();
+  if(manual&&U.latest&&!hasUpdate())toast('Imaš najnoviju verziju');
+}
+async function applyUpdate(){toast('Ažuriram aplikaciju…');saveState();
+  try{const reg=await navigator.serviceWorker?.getRegistration();await reg?.update()}catch{}
+  setTimeout(()=>location.reload(),500)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-U.checked>30*60000)checkUpdate(false)});
+setInterval(()=>{if(!document.hidden)checkUpdate(false)},60*60000);
+
+function ask({title,text='',fields=[],ok='U redu',danger=false}){return new Promise(res=>{const d=$('#dlg');
+  d.innerHTML=`<div class="dbg"></div><form class="dlg" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:''}${fields.map((f,i)=>`<label>${esc(f.label)}<input name="f${i}" value="${esc(f.value||'')}" autocomplete="off"></label>`).join('')}<div class="row"><button type="button" class="btn ghost" data-x>Odustani</button><button class="btn ${danger?'danger':'pri'}">${esc(ok)}</button></div></form>`;
+  d.hidden=false;const f=d.querySelector('form');
+  const done=v=>{d.hidden=true;d.innerHTML='';res(v)};
+  f.onsubmit=e=>{e.preventDefault();done(fields.length?fields.map((_,i)=>f.elements['f'+i].value.trim()):true)};
+  d.querySelector('[data-x]').onclick=()=>done(null);d.querySelector('.dbg').onclick=()=>done(null);
+  setTimeout(()=>{const x=f.querySelector('input');if(x){x.focus();x.select()}},60)})}
+let tt;function toast(m,ms=2200){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),ms)}
+
+/* ---------- Akcije ---------- */
+async function sheetAct(a,el){const s=$('#sheet'),id=el.dataset.id||s.dataset.id,t=byId.get(id);
+  switch(a){
+    case 'playnext':closeSheet();playNext(id);toast('Svira sljedeća');break;
+    case 'enqueue':closeSheet();enqueue(id);toast('Dodano u red');break;
+    case 'toPl':plPicker([id]);break;
+    case 'fav':closeSheet();toggleFav(id);break;
+    case 'goArtist':clearBack();openArtist(t.artist);break;
+    case 'edit':closeSheet();editTrack(id);break;
+    case 'unPl':{closeSheet();const p=playlists.find(x=>x.id===S.playlist);if(p){const k=p.ids.indexOf(id);if(k>=0)p.ids.splice(k,1);dbPut('playlists',p).catch(()=>{});render();toast('Uklonjeno iz plejliste')}break}
+    case 'del':closeSheet();if(t&&await ask({title:'Obrisati pjesmu?',text:`„${t.title}“ se briše iz aplikacije. Original na telefonu ostaje.`,ok:'Obriši',danger:true}))delTrack(id);break;
+    case 'plNew':{const ids=(s.dataset.ids||'').split(',').filter(Boolean);closeSheet();newPlaylist(ids);break}
+    case 'addTo':{const ids=(s.dataset.ids||'').split(',').filter(Boolean);closeSheet();addToPl(el.dataset.p,ids);break}
+    case 'sort':S.sort=el.dataset.v;kvSet('sort',S.sort);closeSheet();render();break;
+    case 'sleep':closeSheet();setSleep(el.dataset.v);break;
+    case 'jump':load(+el.dataset.q);queueSheet();break;
+    case 'qrm':{const k=+el.dataset.q;const rid=P.queue[k];P.queue.splice(k,1);if(k<P.i)P.i--;if(P.orig){const j=P.orig.indexOf(rid);if(j>=0)P.orig.splice(j,1)}saveState();queueSheet();break}
+    case 'impAny':closeSet();backStack.length=0;importSheet();break;
+    case 'impDir':closeSheet();pickDir();break;
+    case 'impFiles':closeSheet();$('#fFiles').click();break;
+    case 'refresh':closeSheet();refreshDir();break;
+    case 'install':closeSheet();doInstall();break;
+    case 'wipe':closeSheet();if(await ask({title:'Obrisati cijelu biblioteku?',text:'Brišu se sve pjesme i plejliste iz aplikacije. Originali na telefonu ostaju.',ok:'Obriši sve',danger:true}))wipe();break;
+    case 'plAddSongs':addSongsSheet(S.playlist);break;
+    case 'plRename':{closeSheet();const p=playlists.find(x=>x.id===S.playlist);if(!p)break;const r=await ask({title:'Preimenuj plejlistu',fields:[{label:'Naziv',value:p.name}],ok:'Sačuvaj'});if(r&&r[0]){p.name=r[0];dbPut('playlists',p).catch(()=>{});render()}break}
+    case 'plDel':{closeSheet();const p=playlists.find(x=>x.id===S.playlist);if(!p)break;if(await ask({title:'Obrisati plejlistu?',text:`„${p.name}“ se briše. Pjesme ostaju u biblioteci.`,ok:'Obriši',danger:true})){playlists=playlists.filter(x=>x!==p);dbDel('playlists',p.id).catch(()=>{});backStack.length=0;S.playlist=null;render();toast('Plejlista obrisana')}break}
+    case 'tog':{el.setAttribute('aria-pressed',el.getAttribute('aria-pressed')!=='true');const n=s.querySelectorAll('[aria-pressed=true]').length;$('#addSel').textContent=n?`Dodaj (${n})`:'Dodaj';break}
+    case 'addSel':{const ids=[...s.querySelectorAll('[aria-pressed=true]')].map(b=>b.dataset.id);const pid=s.dataset.pid;closeSheet();if(ids.length)addToPl(pid,ids);break}
+  }}
+function act(a,el){switch(a){
+  case 'add':importSheet();break;
+  case 'settings':openSet();break;
+  case 'closeSet':closeSetUI();break;
+  case 'theme':ls.set('ritam-theme',el.dataset.v);applyTheme(el.dataset.v);renderSet();break;
+  case 'autoUpd':U.auto=!U.auto;ls.set('ritam-auto',U.auto?'1':'0');renderSet();toast(U.auto?'Automatsko ažuriranje uključeno':'Automatsko ažuriranje isključeno');break;
+  case 'checkUpd':checkUpdate(true);break;
+  case 'doUpd':applyUpdate();break;
+  case 'impDir':pickDir();break;
+  case 'impFiles':$('#fFiles').click();break;
+  case 'toggle':toggle();break;
+  case 'next':next();break;
+  case 'prev':prev();break;
+  case 'shuffle':toggleShuffle();break;
+  case 'repeat':cycleRepeat();break;
+  case 'fav':if(curId())toggleFav(curId());break;
+  case 'closeNp':closeNpUI();break;
+  case 'npMore':if(curId())trackSheet(curId());break;
+  case 'queue':queueSheet();break;
+  case 'sleep':sleepSheet();break;
+  case 'toPlCur':if(curId())plPicker([curId()]);break;
+  case 'playAll':if(curList.length){P.shuffle=false;playList(curList,0)}break;
+  case 'shuffleAll':if(curList.length){P.shuffle=true;playList(curList,Math.floor(Math.random()*curList.length))}break;
+  case 'sort':sortSheet();break;
+  case 'back':popBack();break;
+  case 'newPl':newPlaylist();break;
+  case 'plMenu':plMenu();break;
+  case 'plAddSongs':addSongsSheet(S.playlist);break;
+  case 'install':doInstall();break;
+  case 'instHide':instHide=true;render();break;
+}}
+document.addEventListener('click',e=>{const g=e.target;
+  let el=g.closest('[data-s]');if(el){sheetAct(el.dataset.s,el);return}
+  el=g.closest('[data-a]');if(el){act(el.dataset.a,el);return}
+  el=g.closest('[data-more]');if(el){trackSheet(el.dataset.more);return}
+  el=g.closest('[data-tab]');if(el){setTab(el.dataset.tab);return}
+  el=g.closest('[data-artist]');if(el){openArtist(el.dataset.artist);return}
+  el=g.closest('[data-pl]');if(el){openPl(el.dataset.pl);return}
+  el=g.closest('#view .tr');if(el){playList(curList,+el.dataset.i);return}
+  if(g.closest('#mini'))openNp();
+});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
+async function wipe(){au.pause();au.removeAttribute('src');au.load();for(const s of ['tracks','blobs','covers','playlists'])await dbClear(s).catch(()=>{});
+  tracks=[];byId=new Map();playlists=[];P.queue=[];P.orig=null;P.i=-1;coverUrl.clear();S.artist=null;S.playlist=null;saveState();updateNow();render();renderSet();toast('Biblioteka obrisana')}
+async function doInstall(){if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch{}installEvt=null;render()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
+addEventListener('appinstalled',()=>{installEvt=null;render();toast('Ritam je instaliran')});
+
+/* ---------- Start ---------- */
+async function init(){
+  document.querySelectorAll('i[data-ic]').forEach(e=>{e.outerHTML=ic(e.dataset.ic)});
+  try{db=await openDB()}catch{db=null}
+  try{tracks=await dbAll('tracks');playlists=await dbAll('playlists');dirHandle=(await kvGet('dir'))||null;S.sort=(await kvGet('sort'))||'added'}catch{tracks=[];playlists=[]}
+  byId=new Map(tracks.map(t=>[t.id,t]));
+  render();
+  const st=await kvGet('state');
+  if(st&&Array.isArray(st.q)){P.shuffle=!!st.sh;P.repeat=st.rp||'off';P.orig=Array.isArray(st.orig)?st.orig.filter(id=>byId.has(id)):null;P.queue=st.q.filter(id=>byId.has(id));
+    if(P.queue.length){let ci=P.queue.indexOf(st.id);if(ci<0)ci=0;load(ci,false,st.pos||0)}}
+  updateNow();setupSession();
+  U.auto=ls.get('ritam-auto')!=='0';applyTheme(themeNow());setTimeout(()=>checkUpdate(false),1500);
+  if(isTop&&'serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+init();
+}
+</script>
+</body>
+</html>
